@@ -64,8 +64,8 @@ h2{font-size:24px;line-height:1.15;margin:0}h2 small{font-size:15px;color:var(--
 .aviso[hidden]{display:none}.aviso button{border-color:currentColor}
 </style>
 <main class="w" id="dias"></main>
-<style>.fim{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:22px 40px;border-top:1px solid var(--rule)}.fim p{flex-basis:100%;margin:0;color:var(--soft);font-size:15px;max-width:65ch}</style>
-<div class="w fim"><button id="maisdia" type="button">Adicionar dia</button><button id="copiar" type="button">Copiar link com os dados</button><p>Os dados ficam salvos só neste navegador. O link leva uma cópia para outro celular, ou serve de backup.</p><input id="link" readonly hidden aria-label="Link com os dados"></div>
+<style>.fim{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-block:22px 40px;border-top:1px solid var(--rule)}#novodia{display:flex;gap:10px;flex-wrap:wrap;align-items:center;flex-basis:100%}#novodia label{flex-basis:100%;font-weight:600}#novodia input{width:170px}.pe{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:4px}.pe label{font-size:14px;color:var(--soft)}.pe input{display:block;width:170px;color:var(--ink);font-size:16px;margin-top:2px}.fim p{flex-basis:100%;margin:0;color:var(--soft);font-size:15px;max-width:65ch}</style>
+<div class="w fim"><form id="novodia"><label for="qualdia">Escolha o dia</label><input id="qualdia" type="date" required><button type="submit">Adicionar dia</button></form><button id="copiar" type="button">Copiar link com os dados</button><p>Os dados ficam salvos só neste navegador. O link leva uma cópia para outro celular, ou serve de backup.</p><input id="link" readonly hidden aria-label="Link com os dados"></div>
 <div class="aviso" id="aviso" role="status" hidden><span id="msg"></span></div>
 <script>
 {
@@ -115,8 +115,15 @@ function desenhar(){
   for(const [n,d] of dias.entries()){
     const nome=nomeDia(d);
     let s=$('d-'+d);
-    if(!s){s=document.createElement('section');s.className='dia';s.id='d-'+d;s.innerHTML='<header><h2>'+nome+' <small></small></h2><span class="dt num"></span></header><div></div><button type="button">Adicionar refeição</button>';
-      s.lastChild.onclick=()=>{const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),r={dia:d,tipo:'Lanche',lugar:'',previsto:null,pago:null,criado:Date.now()};refs.set(id,r);gravar();desenhar();linhas.get(id).l.focus()};
+    if(!s){s=document.createElement('section');s.className='dia';s.id='d-'+d;s.innerHTML='<header><h2>'+nome+' <small></small></h2><span class="dt num"></span></header><div></div><div class="pe"><button type="button">Adicionar refeição</button><label>Mudar a data<input type="date" id="data-'+d+'"></label><button type="button">Remover dia</button></div>';
+      const [mais,rot,tira]=s.lastChild.children,campo=rot.querySelector('input');campo.value=d;
+      campo.onblur=()=>{const n=campo.value;if(!n||n===d){campo.value=d;return}
+        if(dias.includes(n)){campo.value=d;avisar('Esse dia já está na lista.',[],4000);return}
+        dias=dias.map(x=>x===d?n:x).sort();for(const x of refs.values())if(x.dia===d)x.dia=n;gravar();desenhar();avisar('Data trocada para '+nomeDia(n)+'.',[],3000)};
+      campo.onkeydown=e=>{if(e.key==='Enter')campo.blur()};
+      tira.onclick=()=>{const fora=[...refs].filter(([,x])=>x.dia===d);fora.forEach(([i])=>refs.delete(i));dias=dias.filter(x=>x!==d);gravar();desenhar();
+        avisar(nome+' removido.',[['Desfazer',()=>{fora.forEach(([i,x])=>refs.set(i,x));if(!dias.includes(d))dias=[...dias,d].sort();avisar('');gravar();desenhar()}]],7000)};
+      mais.onclick=()=>{const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),r={dia:d,tipo:'Lanche',lugar:'',previsto:null,pago:null,criado:Date.now()};refs.set(id,r);gravar();desenhar();linhas.get(id).l.focus()};
     }
     if($('dias').children[n]!==s)$('dias').insertBefore(s,$('dias').children[n]||null);
     s.querySelector('small').textContent=d===hoje?'hoje':'';
@@ -143,17 +150,20 @@ function desenhar(){
 $('orcamento').oninput=e=>{const v=ler(e.target.value);e.target.setAttribute('aria-invalid',v===undefined);if(v!==undefined){orc=v;gravar();desenhar()}};
 $('orcamento').onblur=e=>{const v=ler(e.target.value);if(v!==undefined)e.target.value=txt(v)};
 
-$('maisdia').onclick=()=>{const d=dias.length?data(dias.at(-1)):new Date();if(dias.length)d.setDate(d.getDate()+1);dias.push(iso(d));gravar();desenhar();$('d-'+iso(d)).scrollIntoView({block:'center'})};
+const sugerir=()=>{const d=dias.length?data(dias.at(-1)):new Date();if(dias.length)d.setDate(d.getDate()+1);$('qualdia').value=iso(d)};
+$('novodia').onsubmit=e=>{e.preventDefault();const d=$('qualdia').value;if(!d)return;
+  if(dias.includes(d))avisar('Esse dia já está na lista.',[],4000);else{dias=[...dias,d].sort();gravar();desenhar();sugerir()}
+  $('d-'+d).scrollIntoView({block:'center'})};
 $('copiar').onclick=async()=>{const u=location.href.split('#')[0]+'#v='+cod(estado());try{await navigator.clipboard.writeText(u);avisar('Link copiado.',[],3000)}catch(e){$('link').hidden=false;$('link').value=u;$('link').select()}};
 function abrir(){
   const g=guardado(),v=location.hash.startsWith('#v=')?dec(location.hash.slice(3)):null;
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   usar(g);
   if(v&&JSON.stringify(v)!==JSON.stringify(g)){
-    const troca=()=>{if(usar(v)){gravar();avisar('Dados carregados.',[],3000)}else avisar('Esse link está incompleto. Copie de novo.',[],6000);desenhar()};
+    const troca=()=>{if(usar(v)){gravar();avisar('Dados carregados.',[],3000);sugerir()}else avisar('Esse link está incompleto. Copie de novo.',[],6000);desenhar()};
     if(refs.size)avisar('Este link traz outros dados. Trocar os que estão neste aparelho?',[['Trocar',troca],['Manter os meus',()=>avisar('')]]);else troca();
   }
-  desenhar();
+  desenhar();sugerir();
 }
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#v='))abrir()});
 addEventListener('storage',e=>{if(e.key===CHAVE&&usar(guardado()))desenhar()});
