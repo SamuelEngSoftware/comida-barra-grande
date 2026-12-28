@@ -4,6 +4,11 @@
 <meta name="description" content="Controle de gastos com comida em viagem de casal: orçamento, refeições e saldo.">
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-title" content="Comida BG">
+<meta name="theme-color" content="#86d6f2" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#122a55" media="(prefers-color-scheme:dark)">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff6e3,#0a1c2b);--card:light-dark(#fff,#12293b);--ink:light-dark(#0c2b36,#eef7f8);--soft:light-dark(#4a626b,#a9c3cc);--rule:light-dark(#ecdcb9,#28465a);--edge:light-dark(#8a9a9c,#5f8092);--sea:light-dark(#0b7285,#2bb3c0);--seatx:light-dark(#fff,#06202a);--pago:light-dark(#dff4f1,#12404a);--coral:light-dark(#c8371f,#ff9079);
@@ -105,7 +110,7 @@ h2{font:600 25px/1.15 var(--h);margin:0}h2 small{font-size:15px;color:var(--cora
 .pe label{font-size:14px;color:var(--soft)}.pe input{width:170px;display:block;color:var(--ink);margin-top:2px}
 @media(min-width:680px){.ref{grid-template-columns:48px 130px minmax(0,1fr) 250px 44px}.ref .l,.vals{grid-column:auto}.ref .l,.t{align-self:end}.ref .ico,.x{align-self:end}.x{grid-column:5;grid-row:1}.pe>.cheio{flex:none}}
 .vazio{background:var(--card);border-radius:20px;padding:20px;margin:0 0 10px}
-.fim{padding-block:24px 60px}.fim p{color:var(--soft);font-size:15px;max-width:62ch;margin:8px 0}
+.fim{padding-block:24px 60px}.bts{display:flex;gap:10px;flex-wrap:wrap}#colar{display:grid;gap:10px;margin-top:12px}.fim p{color:var(--soft);font-size:15px;max-width:62ch;margin:8px 0}
 #novodia{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:var(--card);border-radius:20px;padding:14px;margin:0 0 12px}#novodia input{width:170px;display:block;margin-top:2px}
 .aviso{position:fixed;z-index:5;left:50%;bottom:14px;translate:-50% 0;width:max-content;max-width:calc(100vw - 24px);background:var(--ink);color:var(--bg);border-radius:18px;display:flex;justify-content:center;align-items:center;gap:8px 12px;padding:8px 16px;flex-wrap:wrap;font-weight:500}
 .aviso button{background:none;border-color:currentColor}
@@ -114,7 +119,7 @@ h2{font:600 25px/1.15 var(--h);margin:0}h2 small{font-size:15px;color:var(--cora
 <main class="w" id="dias"></main>
 <div class="w fim">
 <form id="novodia" hidden><label for="qualdia">Escolha o dia<input id="qualdia" type="date" required></label><button type="submit" class="cheio">Adicionar dia</button></form>
-<button id="copiar" type="button">Copiar link com os dados</button><p>Os dados ficam salvos só neste navegador. O link leva uma cópia para outro celular, ou serve de backup.</p><input id="link" readonly hidden aria-label="Link com os dados"></div>
+<div class="bts"><button id="instalar" type="button" class="cheio" hidden>Instalar no celular</button><button id="copiar" type="button">Copiar link com os dados</button><button id="trazer" type="button">Trazer dados de um link</button></div><form id="colar" hidden><label for="colado">Cole aqui o link com os dados<input id="colado" autocomplete="off" required></label><button type="submit" class="cheio">Carregar</button></form><p>Os dados ficam salvos só neste navegador. O link leva uma cópia para outro celular, ou serve de backup.</p><input id="link" readonly hidden aria-label="Link com os dados"></div>
 <div class="aviso" id="aviso" role="status" hidden><span id="msg"></span></div>
 <script>
 {
@@ -323,7 +328,7 @@ function desenhar(){
   $('dica').textContent=!dias.length?'Escolha o primeiro dia da viagem, no fim da página.':!rest?'Todas as refeições já foram pagas.':saldo<=0?(rest>1?'Faltam '+rest+' refeições':'Falta 1 refeição')+' e o dinheiro acabou.':(rest>1?'Faltam '+rest+' refeições: dá '+brl(Math.floor(saldo/rest))+' para cada uma.':'Falta 1 refeição: dá para gastar até '+brl(saldo)+'.');
   real=o?Math.min(1.1,gasto/o):gasto?1.1:0;if(!espiando){alvo=real;$('espia').value=Math.round(real*100);$('espiatx').textContent='Arraste para ver o que acontece quando o dinheiro acaba.';mover()}}
 // número do saldo correndo até o valor novo
-let visto=null,contId=0;function contar(v){const m=++contId,de=visto;if(de===v)return;visto=v;if(de==null||calmo){$('saldo').textContent=brl(v);return}
+let visto=null,contId=0;function contar(v){const de=visto;if(de===v)return;const m=++contId;visto=v;if(de==null||calmo){$('saldo').textContent=brl(v);return}
   const t0=performance.now();(function p(t){if(m!==contId)return;const k=lim((t-t0)/600);$('saldo').textContent=k<1?brl(Math.round(mix(de,v,1-(1-k)**3))):brl(v);if(k<1)requestAnimationFrame(p)})(t0)}
 $('chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d){sel=b.dataset.d;desenhar();$('chips').querySelector('[aria-pressed=true]').focus({preventScroll:true})}else{$('novodia').hidden=false;$('novodia').scrollIntoView({behavior:calmo?'auto':'smooth',block:'center'})}};
 $('orcamento').oninput=e=>{const v=ler(e.target.value);e.target.setAttribute('aria-invalid',v===undefined);if(v!==undefined){orc=v;gravar();desenhar()}};
@@ -333,8 +338,8 @@ $('novodia').onsubmit=e=>{e.preventDefault();const d=$('qualdia').value;if(!d)re
   sel=d;if(dias.includes(d))avisar('Esse dia já está na lista.',[],4000);else{dias=[...dias,d].sort();gravar()}
   $('novodia').hidden=true;desenhar();sugerir();$('d-'+d).scrollIntoView({block:'center'})};
 $('copiar').onclick=async()=>{const u=location.href.split('#')[0]+'#v='+cod(estado());try{await navigator.clipboard.writeText(u);avisar('Link copiado.',[],3000)}catch(e){$('link').hidden=false;$('link').value=u;$('link').select()}};
-function abrir(){
-  const g=guardado(),v=location.hash.startsWith('#v=')?dec(location.hash.slice(3)):null;
+function abrir(colado){
+  const h=colado||location.hash,g=guardado(),v=h.startsWith('#v=')?dec(h.slice(3)):null;
   if(location.hash)history.replaceState(null,'',location.pathname+location.search);
   usar(g);
   if(v&&JSON.stringify(v)!==JSON.stringify(g)){
@@ -343,6 +348,11 @@ function abrir(){
   }
   desenhar();sugerir();
 }
+$('trazer').onclick=()=>{$('colar').hidden=!$('colar').hidden;if(!$('colar').hidden)$('colado').focus()};
+$('colar').onsubmit=e=>{e.preventDefault();const t=$('colado').value.trim(),i=t.indexOf('#v=');if(i<0||!dec(t.slice(i+3))){avisar('Esse link não traz dados. Copie de novo.',[],5000);return}$('colar').hidden=true;$('colado').value='';abrir(t.slice(i))};
+let convite=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('instalar').hidden=false});
+$('instalar').onclick=async()=>{if(!convite)return;const c=convite;convite=null;$('instalar').hidden=true;c.prompt()};
+addEventListener('appinstalled',()=>{$('instalar').hidden=true;avisar('Instalado. Procure o ícone na tela inicial.',[],5000)});
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#v='))abrir()});
 addEventListener('storage',e=>{if(e.key===CHAVE&&usar(guardado()))desenhar()});
 abrir();
